@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Juego 2D</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden; /* evita scroll */
+    background: #111;
+    touch-action: none;
+}
+
+canvas {
+    display: block;
+}
+
+/* Joystick */
+#joystick {
+    position: absolute;
+    bottom: 40px;
+    left: 40px;
+    width: 120px;
+    height: 120px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+}
+
+#stick {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 50%;
+    left: 30px;
+    top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="joystick">
+    <div id="stick"></div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Mundo
+let gravity = 0.6;
+
+// Jugador
+let player = {
+    x: 100,
+    y: 0,
+    w: 40,
+    h: 40,
+    vx: 0,
+    vy: 0,
+    speed: 0.6,
+    jump: -12,
+    onGround: false
+};
+
+// Enemigos
+let enemies = [
+    {x: 400, y: 0, w: 40, h: 40},
+    {x: 700, y: 0, w: 40, h: 40}
+];
+
+// Suelo
+let ground = 300;
+
+// Cámara
+let cameraX = 0;
+
+// Joystick
+let joy = document.getElementById("joystick");
+let stick = document.getElementById("stick");
+
+let joyActive = false;
+let joyX = 0;
+
+joy.addEventListener("touchstart", e => {
+    joyActive = true;
+});
+
+joy.addEventListener("touchmove", e => {
+    let rect = joy.getBoundingClientRect();
+    let touch = e.touches[0];
+    let x = touch.clientX - rect.left - 60;
+
+    joyX = Math.max(-40, Math.min(40, x));
+    stick.style.left = (joyX + 30) + "px";
+});
+
+joy.addEventListener("touchend", e => {
+    joyActive = false;
+    joyX = 0;
+    stick.style.left = "30px";
+});
+
+// Salto (tocar pantalla derecha)
+window.addEventListener("touchstart", e => {
+    if (e.touches[0].clientX > canvas.width / 2) {
+        if (player.onGround) {
+            player.vy = player.jump;
+        }
+    }
+});
+
+// Update
+function update() {
+
+    // Movimiento horizontal
+    if (joyActive) {
+        player.vx = joyX * player.speed;
+    } else {
+        player.vx *= 0.8;
+    }
+
+    // Gravedad
+    player.vy += gravity;
+
+    player.x += player.vx;
+    player.y += player.vy;
+
+    // Colisión suelo
+    if (player.y + player.h > ground) {
+        player.y = ground - player.h;
+        player.vy = 0;
+        player.onGround = true;
+    } else {
+        player.onGround = false;
+    }
+
+    // Cámara sigue al jugador
+    cameraX = player.x - canvas.width / 2;
+
+}
+
+// Draw
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(-cameraX, 0);
+
+    // Suelo
+    ctx.fillStyle = "#444";
+    ctx.fillRect(-1000, ground, 5000, 100);
+
+    // Jugador
+    ctx.fillStyle = "cyan";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    // Enemigos
+    ctx.fillStyle = "red";
+    enemies.forEach(e => {
+        ctx.fillRect(e.x, ground - e.h, e.w, e.h);
+    });
+
+    ctx.restore();
+}
+
+// Loop
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
